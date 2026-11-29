@@ -1,0 +1,194 @@
+{
+  "nonfail": {
+    "name": "nonfail",
+    "family": "dummy",
+    "features": "history",
+    "identity": "license",
+    "train_start": "2016-01-01",
+    "params": {}
+  },
+  "lr_base": {
+    "name": "lr_base",
+    "family": "lr",
+    "features": "base",
+    "identity": "license",
+    "train_start": "2016-01-01",
+    "params": {
+      "C": 1.0
+    }
+  },
+  "lr_history": {
+    "name": "lr_history",
+    "family": "lr",
+    "features": "history",
+    "identity": "license",
+    "train_start": "2016-01-01",
+    "params": {
+      "C": 1.0
+    }
+  },
+  "lr_balanced": {
+    "name": "lr_balanced",
+    "family": "lr",
+    "features": "history",
+    "identity": "license",
+    "train_start": "2016-01-01",
+    "params": {
+      "C": 1.0,
+      "class_weight": "balanced"
+    }
+  },
+  "lr_extended": {
+    "name": "lr_extended",
+    "family": "lr",
+    "features": "extended",
+    "identity": "license",
+    "train_start": "2016-01-01",
+    "params": {
+      "C": 1.0
+    }
+  },
+  "tree_shallow": {
+    "name": "tree_shallow",
+    "family": "tree",
+    "features": "history",
+    "identity": "license",
+    "train_start": "2016-01-01",
+    "params": {
+      "max_depth": 5,
+      "min_samples_leaf": 50
+    }
+  },
+  "bagging": {
+    "name": "bagging",
+    "family": "bag",
+    "features": "history",
+    "identity": "license",
+    "train_start": "2016-01-01",
+    "params": {
+      "n_estimators": 100,
+      "max_samples": 0.8
+    }
+  },
+  "rf_flexible": {
+    "name": "rf_flexible",
+    "family": "rf",
+    "features": "history",
+    "identity": "license",
+    "train_start": "2016-01-01",
+    "params": {
+      "n_estimators": 200,
+      "max_depth": null,
+      "min_samples_leaf": 5,
+      "max_features": 0.7
+    }
+  },
+  "hgb_regularized": {
+    "name": "hgb_regularized",
+    "family": "hgb",
+    "features": "history",
+    "identity": "license",
+    "train_start": "2016-01-01",
+    "params": {
+      "max_iter": 400,
+      "max_leaf_nodes": 15,
+      "min_samples_leaf": 80,
+      "learning_rate": 0.05,
+      "l2_regularization": 10.0
+    }
+  },
+  "xgb_native": {
+    "name": "xgb_native",
+    "family": "xgb_native",
+    "features": "history",
+    "identity": "license",
+    "train_start": "2016-01-01",
+    "params": {
+      "n_estimators": 300,
+      "max_depth": 4,
+      "learning_rate": 0.05,
+      "min_child_weight": 30,
+      "reg_lambda": 10,
+      "subsample": 0.8,
+      "colsample_bytree": 0.8
+    }
+  },
+  "lgb_conservative": {
+    "name": "lgb_conservative",
+    "family": "lgb",
+    "features": "extended",
+    "identity": "license",
+    "train_start": "2016-01-01",
+    "params": {
+      "n_estimators": 150,
+      "num_leaves": 7,
+      "learning_rate": 0.03,
+      "min_child_samples": 200,
+      "reg_lambda": 20
+    }
+  },
+  "cat_history": {
+    "name": "cat_history",
+    "family": "cat",
+    "features": "history",
+    "identity": "license",
+    "train_start": "2016-01-01",
+    "params": {
+      "iterations": 500,
+      "depth": 5,
+      "learning_rate": 0.05,
+      "l2_leaf_reg": 10
+    }
+  },
+  "lr_address": {
+    "name": "lr_address",
+    "family": "lr",
+    "features": "history",
+    "identity": "license_address",
+    "train_start": "2016-01-01",
+    "params": {
+      "C": 1.0
+    }
+  },
+  "narrative_trials": {
+    "periods": "training before each year; 2022 calibration; 2023/2024 development comparison",
+    "threshold_grid": "0.10 to 0.80 inclusive, step 0.05; earliest maximum",
+    "lr": {
+      "C": [
+        0.01,
+        0.1,
+        1
+      ],
+      "max_iter": 3000,
+      "merchant_tfidf": {
+        "min_df": 10,
+        "max_features": 3000,
+        "ngram_range": [
+          1,
+          2
+        ],
+        "sublinear_tf": true
+      },
+      "prior_report_tfidf": {
+        "min_df": 15,
+        "max_features": 6000,
+        "ngram_range": [
+          1,
+          2
+        ],
+        "sublinear_tf": true
+      }
+    },
+    "cat": {
+      "iterations": 400,
+      "depth": 5,
+      "learning_rate": 0.04,
+      "l2_leaf_reg": 15,
+      "has_time": true,
+      "random_seed": 1001,
+      "thread_count": 6
+    },
+    "candidate": "last3_reports_C01 + last3_reports_cat, probability weights 0.5/0.5; provisional threshold 0.30",
+    "evidence": "Saved out-of-time probabilities, copied without retraining; all 2025/2026 model evaluation remains pending."
+  }
+}
