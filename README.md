@@ -229,7 +229,7 @@ prediction = build_prediction_features(
 模型部分见 [02_assessment2_model.ipynb](notebooks/02_assessment2_model.ipynb)，包含基线、逻辑回归参数网格、历史文本实验、模型比较、阈值选择及误差分析。
 默认 Run All 读取已保存的结果；`RUN_DEVELOPMENT` 和 `RUN_CALIBRATION` 均为 False，不重复训练。
 
-首次运行模型部分前，在所选 Python 环境中安装依赖（`requirements.txt` 已覆盖最终锁定模型与预测所需全部依赖，包括 `catboost`；仅需复现多模型树对比实验时再安装 `requirements-experiments.txt`）：
+首次运行模型部分前，在所选 Python 环境中安装依赖（`requirements.txt` 覆盖运行环境；单独 LR 不使用 CatBoost，原融合备选仍需要它。复现多模型树对比实验时再安装 `requirements-experiments.txt`）：
 
 ~~~powershell
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
@@ -241,8 +241,8 @@ prediction = build_prediction_features(
 
 ~~~powershell
 python scripts/ass2_text_experiments.py
-python scripts/ass2_train.py
-python scripts/ass2_train.py --final
+python scripts/ass2_train.py --model lr
+python scripts/ass2_train.py --model lr --final
 ~~~
 
 - `ass2_text_experiments.py`：从保存的原始快照重建文本开发实验，记录参数、逐折耗时、训练与验证 AUC 及预测概率；结果另存到 `reports/assessment2/development/reproduced_text/`。
@@ -252,20 +252,19 @@ python scripts/ass2_train.py --final
 
 ### 保存模型与预测接口
 
-当前模型为逻辑回归与 CatBoost 的等权概率融合，使用历史检查统计、商户名称，以及同一商户此前最近三个检查日记录的违规问题文本。
-2025 年选出的阈值为 **0.30**。截至 2025 年训练的融合模型，在 2026 年 1–9 月的 10,515 条有标签记录上取得 Macro-F1 **0.6037**、ROC-AUC **0.6694**。随后额外比较了两个单独模型，未改变既定方案。最终已用 **2016-01-04 至 2026-10-09** 的全部现有历史重新训练，其中有标签训练记录为 **167,538 条**；本地测试分数属于重训前的模型。
+最终选用单独逻辑回归（`C=0.1`），使用历史检查统计、商户名称及同一商户此前最近三个检查日的违规问题文本。选择理由是阈值选择更稳定、成本更低、交接更简单；融合的开发集平均分略高，保留为备选展示，不声称 LR 全面优于融合。
 
-最终交接文件保存在 `outputs/assessment2/`：
+LR 在 2025 年按 **0.10–0.80、步长 0.05** 单独选出的阈值为 **0.30**，校准 Macro-F1 为 **0.6008**（融合为 0.6000）。这是选阈值用的验证成绩。此前已查看的 2026 年 1–9 月本地比较中，LR 为 **0.5959**、融合为 **0.6037**；这次选择调整不再把该结果当作新的独立测试。
 
-- `final_model.joblib` 与 `final_model.cbm`：配套模型文件，必须放在同一目录，使用 `load_candidate(path)` 加载。CatBoost 改用原生格式，解决旧模型的加载崩溃。
-- `final_config.json`、`final_training_log.csv`：最终配置及训练记录。
-- `final_model_verification.json`：新进程加载、ID 顺序与保存前后预测一致性的检查结果。
+LR 已完成截至 2025 年的重训及 **2016-01-04 至 2026-10-09** 的最终重训，最终有标签训练记录为 **167,538 条**。文件位于 `outputs/assessment2/lr/`：
 
-原 `locked_config.json` 和 2025 年校准结果保留。
+- `final_model.joblib`：最终 LR 模型，使用 `load_candidate(path)` 加载，不需要 `.cbm` 文件。
+- `final_config.json`、`final_training_log.csv`、`final_model_verification.json`：最终配置、训练及加载验证记录。
+- `candidate.joblib`、`locked_config.json` 和校准 CSV：截至 2025 年的模型、锁定配置及 2025 年阈值选择结果。
 
-`predict_candidate(fitted, inputs, raw, batch_start)` 返回按 Inspection ID 对齐的 Fail 概率。
-`inputs` 是待预测的检查前信息，`raw` 必须是包含历史 Violations 的原始快照，不能用老师的测试输入替代。
-最终模型已通过新进程加载及 8 条检查前输入的预测一致性检查，概率差为 0。隐藏测试批次起始日使用 `2026-10-31`；`predictions.csv` 的完整生成和格式检查由后续整合流程完成。
+原融合模型仍保存在 `outputs/assessment2/blend/final_model.joblib` 与 `final_model.cbm`，需两份文件配套使用；其原配置、实验表和结果均保留。阈值稳定性分析见 `reports/assessment2/lr_stability/`。
+
+两种模型均使用 `predict_candidate(fitted, inputs, raw, batch_start)`，返回按 Inspection ID 对齐的 Fail 概率。`inputs` 是待预测的检查前信息；`raw` 必须是包含历史 Violations 的原始快照，不能用老师的测试输入替代。隐藏测试批次起始日为 `2026-10-31`，预测 CSV 导出由后续整合完成。
 
 ## 课程提交
 

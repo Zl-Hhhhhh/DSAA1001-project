@@ -1,0 +1,12 @@
+{
+  "fresh_process_load": "passed",
+  "model_kind": "lr",
+  "prediction_rows": 8,
+  "id_order": "passed",
+  "max_probability_difference": 0.0,
+  "training_start": "2016-01-04",
+  "training_end": "2026-10-09",
+  "history_rows": 197882,
+  "labelled_rows": 167538,
+  "threshold": 0.3
+}

@@ -1,0 +1,16 @@
+{
+  "periods": [
+    2022,
+    2023,
+    2024
+  ],
+  "threshold_selection": "2022 only; 0.10-0.80, coarse step 0.05 and diagnostic fine step 0.01",
+  "evaluation": "2023/2024 repeatedly-used development data, not a new independent test",
+  "caveats": [
+    "Only archived predictions were analysed; no retraining or new feature search.",
+    "Near-optimal plateau means calibration Macro-F1 within 0.005 of its maximum.",
+    "Monthly variation is descriptive and affected by cohort mix and sample size.",
+    "Threshold perturbation stability does not establish robustness to random seeds or new training samples.",
+    "No 2025 or 2026 outcomes used. Existing final model and submission files unchanged."
+  ]
+}

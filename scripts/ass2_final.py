@@ -194,7 +194,8 @@ def fit_candidate(history, raw, train_end, config=None):
     X, y = X.loc[keep], y.loc[keep].astype(int)
     models, training_log, train_probabilities = {}, [], {}
     with threadpool_limits(limits=config["threads"]):
-        for family in ["lr", "cat"]:
+        families = ["lr"] if config.get("model_kind") == "lr" else ["lr", "cat"]
+        for family in families:
             inputs = cat_input(X) if family == "cat" else X
             model = model_for(inputs, family, config=config)
             began = time.perf_counter()
@@ -206,6 +207,8 @@ def fit_candidate(history, raw, train_end, config=None):
                 train_auc=float(roc_auc_score(y, probability))))
             models[family], train_probabilities[family] = model, probability
             print(f"{train_end} {family}: fit {fit_seconds:.1f}s; training AUC {training_log[-1]['train_auc']:.4f}", flush=True)
+    if "cat" not in models:
+        return {"models": models, "history": source, "config": config, "training_log": training_log}
     weights = config["probability_weights"]
     p = (weights["logistic"]*train_probabilities["lr"] + weights["catboost"]*train_probabilities["cat"])
     p = p / (weights["logistic"] + weights["catboost"])
@@ -218,19 +221,22 @@ def fit_candidate(history, raw, train_end, config=None):
 def save_candidate(fitted, path):
     """Store CatBoost in its native format, avoiding pickle deserialization."""
     path = Path(path)
-    cat_path = path.with_suffix('.cbm')
-    fitted['models']['cat'].save_model(str(cat_path))
-    stored = dict(fitted, models={'lr': fitted['models']['lr']}, catboost_file=cat_path.name)
+    stored = fitted
+    if 'cat' in fitted['models']:
+        cat_path = path.with_suffix('.cbm')
+        fitted['models']['cat'].save_model(str(cat_path))
+        stored = dict(fitted, models={'lr': fitted['models']['lr']}, catboost_file=cat_path.name)
     joblib.dump(stored, path, compress=3)
 
 
 def load_candidate(path):
-    from catboost import CatBoostClassifier
     path = Path(path)
     fitted = joblib.load(path)
-    cat = CatBoostClassifier()
-    cat.load_model(str(path.parent / fitted['catboost_file']))
-    fitted['models']['cat'] = cat
+    if 'catboost_file' in fitted:
+        from catboost import CatBoostClassifier
+        cat = CatBoostClassifier()
+        cat.load_model(str(path.parent / fitted['catboost_file']))
+        fitted['models']['cat'] = cat
     return fitted
 
 
@@ -248,6 +254,10 @@ def predict_candidate(fitted, inputs, raw, batch_start):
     X, _, meta = candidate_features(target, fitted["history"], raw, batch_start)
     with threadpool_limits(limits=config["threads"]):
         p_lr = fitted["models"]["lr"].predict_proba(X)[:, 1]
+        if "cat" not in fitted["models"]:
+            result = meta.copy()
+            result["probability"] = p_lr
+            return result
         p_cat = fitted["models"]["cat"].predict_proba(cat_input(X))[:, 1]
     weights = config["probability_weights"]
     result = meta.copy()

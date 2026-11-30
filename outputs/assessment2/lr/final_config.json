@@ -1,5 +1,5 @@
 {
-  "status": "locked_for_local_test",
+  "status": "final_refitted",
   "data_version": "config/assessment2_data.json",
   "identity": "license",
   "features": "structured/history/name words + latest 3 earlier inspection-date narratives",
@@ -7,18 +7,10 @@
     "logistic": {
       "C": 0.1,
       "max_iter": 3000
-    },
-    "catboost": {
-      "iterations": 400,
-      "depth": 5,
-      "learning_rate": 0.04,
-      "l2_leaf_reg": 15,
-      "has_time": true
     }
   },
   "probability_weights": {
-    "logistic": 0.5,
-    "catboost": 0.5
+    "logistic": 1.0
   },
   "random_seed": 1001,
   "development_threshold": 0.3,
@@ -31,7 +23,7 @@
     "status": "completed",
     "rule": "maximum calibration Macro-F1; lowest threshold on ties"
   },
-  "refit_end": "2025-12-31",
+  "refit_end": "2026-10-09",
   "pipeline_definition": "scripts/ass2_final.py",
   "threads": 6,
   "snapshot": {
@@ -72,12 +64,13 @@
   "versions": {
     "numpy": "2.5.4",
     "pandas": "3.0.6",
-    "scikit-learn": "1.9.1",
-    "catboost": "1.2.10"
+    "scikit-learn": "1.9.1"
   },
   "artifacts": {
-    "model": "outputs/assessment2/candidate.joblib",
-    "validation_probabilities": "outputs/assessment2/validation_probabilities_2025.csv.gz",
-    "training_log": "outputs/assessment2/training_log.csv"
-  }
+    "model": "outputs/assessment2/lr/final_model.joblib",
+    "validation_probabilities": "outputs/assessment2/lr/validation_probabilities_2025.csv.gz",
+    "training_log": "outputs/assessment2/lr/final_training_log.csv"
+  },
+  "model_name": "standalone_logistic_last3_reports",
+  "model_kind": "lr"
 }

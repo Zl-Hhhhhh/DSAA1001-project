@@ -20,10 +20,10 @@ def load_training_inputs(root, end="2025-12-31"):
     return enrich_history(earlier, cleaned), raw
 
 
-def train_calibrated_model(history, raw, root, output):
+def train_calibrated_model(history, raw, root, output, config=None):
     root, output = Path(root), Path(output)
     output.mkdir(parents=True, exist_ok=True)
-    config = load_model_config(json.loads((root / "config/assessment2.json").read_text(encoding="utf-8")))
+    config = load_model_config(config)
     config['refit_end'] = '2025-12-31'
     started = time.perf_counter()
     fitted = fit_candidate(history, raw, "2024-12-31", config=config)
@@ -51,7 +51,8 @@ def train_calibrated_model(history, raw, root, output):
     config.update(status="locked_for_local_test",final_threshold=threshold)
     config["threshold_selection"]["status"] = "completed"
     config["threshold_selection"]["rule"] = "maximum calibration Macro-F1; lowest threshold on ties"
-    config["versions"] = {name:importlib.metadata.version(name) for name in ["numpy","pandas","scikit-learn","catboost"]}
+    packages = ["numpy","pandas","scikit-learn"] + ([] if config.get('model_kind') == 'lr' else ['catboost'])
+    config["versions"] = {name:importlib.metadata.version(name) for name in packages}
     config["artifacts"] = {"model":(output/"candidate.joblib").relative_to(root).as_posix(),
         "validation_probabilities":(output/"validation_probabilities_2025.csv.gz").relative_to(root).as_posix(),
         "training_log":(output/"training_log.csv").relative_to(root).as_posix()}
@@ -78,8 +79,9 @@ def train_final_model(root, output):
     fitted = fit_candidate(history, raw, end, config=config)
     config.update(status='final_refitted', refit_end=end)
     config['artifacts'].update(model=(output/'final_model.joblib').relative_to(root).as_posix(),
-        catboost_model=(output/'final_model.cbm').relative_to(root).as_posix(),
         training_log=(output/'final_training_log.csv').relative_to(root).as_posix())
+    if 'cat' in fitted['models']:
+        config['artifacts']['catboost_model'] = (output/'final_model.cbm').relative_to(root).as_posix()
     fitted['config'] = config
     save_candidate(fitted, output/'final_model.joblib')
     pd.DataFrame(fitted['training_log']).to_csv(output/'final_training_log.csv', index=False)
@@ -93,16 +95,25 @@ def train_final_model(root, output):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root",type=Path,default=Path(__file__).resolve().parents[1])
-    parser.add_argument("--output",type=Path,default=Path("outputs/assessment2"))
+    parser.add_argument("--output",type=Path)
+    parser.add_argument("--model", choices=['lr','blend'], help="Default: selected model in config/assessment2.json")
     parser.add_argument("--final", action="store_true", help="Refit locked settings on all permitted saved history")
     args=parser.parse_args()
     root=args.root.resolve()
-    output=args.output if args.output.is_absolute() else root/args.output
+    selected = json.loads((root/'config/assessment2.json').read_text(encoding='utf-8'))
+    kind = args.model or selected.get('model_kind','blend')
+    directory = args.output or Path('outputs/assessment2/lr' if kind == 'lr' else 'outputs/assessment2/blend')
+    output=directory if directory.is_absolute() else root/directory
     if args.final:
         train_final_model(root, output)
     else:
         history,raw=load_training_inputs(root)
-        train_calibrated_model(history,raw,root,output)
+        config = json.loads((root/'outputs/assessment2/blend/locked_config.json').read_text(encoding='utf-8')) if kind == 'blend' else selected
+        config['model_kind'] = kind
+        if kind == 'lr':
+            config['models'] = {'logistic':config['models']['logistic']}
+            config['probability_weights'] = {'logistic':1.0}
+        train_calibrated_model(history,raw,root,output,config=config)
 
 
 if __name__=="__main__":
