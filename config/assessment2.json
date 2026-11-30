@@ -1,5 +1,5 @@
 {
-  "status": "locked_for_local_test",
+  "status": "final_refitted",
   "data_version": "config/assessment2_data.json",
   "identity": "license",
   "features": "structured/history/name words + latest 3 earlier inspection-date narratives",
@@ -31,7 +31,7 @@
     "status": "completed",
     "rule": "maximum calibration Macro-F1; lowest threshold on ties"
   },
-  "refit_end": "2025-12-31",
+  "refit_end": "2026-10-09",
   "pipeline_definition": "scripts/ass2_final.py",
   "threads": 6,
   "snapshot": {
@@ -76,8 +76,9 @@
     "catboost": "1.2.10"
   },
   "artifacts": {
-    "model": "outputs/assessment2/candidate.joblib",
+    "model": "outputs/assessment2/final_model.joblib",
     "validation_probabilities": "outputs/assessment2/validation_probabilities_2025.csv.gz",
-    "training_log": "outputs/assessment2/training_log.csv"
+    "training_log": "outputs/assessment2/final_training_log.csv",
+    "catboost_model": "outputs/assessment2/final_model.cbm"
   }
 }

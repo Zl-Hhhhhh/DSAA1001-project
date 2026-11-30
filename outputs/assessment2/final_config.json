@@ -1,0 +1,84 @@
+{
+  "status": "final_refitted",
+  "data_version": "config/assessment2_data.json",
+  "identity": "license",
+  "features": "structured/history/name words + latest 3 earlier inspection-date narratives",
+  "models": {
+    "logistic": {
+      "C": 0.1,
+      "max_iter": 3000
+    },
+    "catboost": {
+      "iterations": 400,
+      "depth": 5,
+      "learning_rate": 0.04,
+      "l2_leaf_reg": 15,
+      "has_time": true
+    }
+  },
+  "probability_weights": {
+    "logistic": 0.5,
+    "catboost": 0.5
+  },
+  "random_seed": 1001,
+  "development_threshold": 0.3,
+  "final_threshold": 0.3,
+  "threshold_selection": {
+    "year": 2025,
+    "min": 0.1,
+    "max": 0.8,
+    "step": 0.05,
+    "status": "completed",
+    "rule": "maximum calibration Macro-F1; lowest threshold on ties"
+  },
+  "refit_end": "2026-10-09",
+  "pipeline_definition": "scripts/ass2_final.py",
+  "threads": 6,
+  "snapshot": {
+    "version_name": "chicago-food-inspections_2026-10-12",
+    "dataset_id": "4ijn-s7e5",
+    "raw_sha256": "ada2d52b0ac2a782a1964160131e0d3d0d429f2bdc4c9dcd4fb7064660c3b46b",
+    "downloaded_at_utc": "2026-10-12T07:59:09+00:00",
+    "row_count": 197882,
+    "actual_date_range": {
+      "start": "2016-01-04",
+      "end": "2026-10-09"
+    }
+  },
+  "preprocessing": {
+    "numeric": "median imputation with missing indicators, then StandardScaler",
+    "categorical": "OneHotEncoder(handle_unknown=ignore)",
+    "min_frequency": 20,
+    "merchant_tfidf": {
+      "min_df": 10,
+      "max_features": 3000,
+      "ngram_range": [
+        1,
+        2
+      ],
+      "sublinear_tf": true
+    },
+    "prior_report_tfidf": {
+      "min_df": 15,
+      "max_features": 6000,
+      "ngram_range": [
+        1,
+        2
+      ],
+      "sublinear_tf": true
+    },
+    "narrative": "lowercase; numeric strings -> num; latest three strictly earlier inspection dates"
+  },
+  "versions": {
+    "numpy": "2.5.4",
+    "pandas": "3.0.6",
+    "scikit-learn": "1.9.1",
+    "catboost": "1.2.10"
+  },
+  "artifacts": {
+    "model": "outputs/assessment2/final_model.joblib",
+    "validation_probabilities": "outputs/assessment2/validation_probabilities_2025.csv.gz",
+    "training_log": "outputs/assessment2/final_training_log.csv",
+    "catboost_model": "outputs/assessment2/final_model.cbm"
+  }
+}

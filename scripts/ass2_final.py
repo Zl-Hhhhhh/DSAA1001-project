@@ -1,6 +1,7 @@
 """Assessment 2 candidate pipeline, reused from the completed development trials."""
 from pathlib import Path
 import re
+import joblib
 import numpy as np
 import pandas as pd
 from sklearn.compose import ColumnTransformer
@@ -212,6 +213,25 @@ def fit_candidate(history, raw, train_end, config=None):
         fit_seconds=sum(row["fit_seconds"] for row in training_log), feature_seconds=feature_seconds,
         train_auc=float(roc_auc_score(y, p))))
     return {"models": models, "history": source, "config": config, "training_log": training_log}
+
+
+def save_candidate(fitted, path):
+    """Store CatBoost in its native format, avoiding pickle deserialization."""
+    path = Path(path)
+    cat_path = path.with_suffix('.cbm')
+    fitted['models']['cat'].save_model(str(cat_path))
+    stored = dict(fitted, models={'lr': fitted['models']['lr']}, catboost_file=cat_path.name)
+    joblib.dump(stored, path, compress=3)
+
+
+def load_candidate(path):
+    from catboost import CatBoostClassifier
+    path = Path(path)
+    fitted = joblib.load(path)
+    cat = CatBoostClassifier()
+    cat.load_model(str(path.parent / fitted['catboost_file']))
+    fitted['models']['cat'] = cat
+    return fitted
 
 
 def predict_candidate(fitted, inputs, raw, batch_start):

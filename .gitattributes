@@ -4,3 +4,7 @@
 *.csv -text
 *.csv.gz binary
 *.pdf binary
+
+# Preserve trained model bytes.
+*.joblib binary
+*.cbm binary

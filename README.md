@@ -233,23 +233,30 @@ python -m pip install -r requirements-experiments.txt
 ~~~powershell
 python scripts/ass2_text_experiments.py
 python scripts/ass2_train.py
+python scripts/ass2_train.py --final
 ~~~
 
 - `ass2_text_experiments.py`：从保存的原始快照重建文本开发实验，记录参数、逐折耗时、训练与验证 AUC 及预测概率；结果另存到 `reports/assessment2/development/reproduced_text/`。
-- `ass2_train.py`：用截至 2024 年的数据训练，在 2025 年选择阈值，再用截至 2025 年的数据重训。模型参数、TF-IDF 设置和融合权重读取自 [assessment2.json](config/assessment2.json)。
+- `ass2_train.py`：用截至 2024 年的数据训练，在 2025 年选择阈值，再用截至 2025 年的数据重训。加上 `--final` 后，读取已锁定的校准配置，保持参数、融合权重和阈值不变，用全部现有历史最终重训。
 
 已完成的实验表和图保存在 `reports/assessment2/development/`，基础实验逐折结果在 `reports/assessment2_experiments/fold_metrics.csv`。
 
 ### 保存模型与预测接口
 
-当前模型为逻辑回归与 CatBoost 的等权概率融合，使用结构化历史信息、商户名称及最近三个更早检查日期的违规描述。
-2025 年选出的阈值为 **0.30**，已完成截至 2025 年的重训；2026 年正式测试尚未执行。
+当前模型为逻辑回归与 CatBoost 的等权概率融合，使用历史检查统计、商户名称，以及同一商户此前最近三个检查日记录的违规问题文本。
+2025 年选出的阈值为 **0.30**。截至 2025 年训练的融合模型，在 2026 年 1–9 月的 10,515 条有标签记录上取得 Macro-F1 **0.6037**、ROC-AUC **0.6694**。随后额外比较了两个单独模型，未改变既定方案。最终已用 **2016-01-04 至 2026-10-09** 的全部现有历史重新训练，其中有标签训练记录为 **167,538 条**；本地测试分数属于重训前的模型。
 
-模型及校准记录保存在 `outputs/assessment2/`：`candidate.joblib` 为训练好的模型，`locked_config.json` 为锁定配置，CSV 文件保存验证概率、阈值搜索和训练记录。
+最终交接文件保存在 `outputs/assessment2/`：
+
+- `final_model.joblib` 与 `final_model.cbm`：配套模型文件，必须放在同一目录，使用 `load_candidate(path)` 加载。CatBoost 改用原生格式，解决旧模型的加载崩溃。
+- `final_config.json`、`final_training_log.csv`：最终配置及训练记录。
+- `final_model_verification.json`：新进程加载、ID 顺序与保存前后预测一致性的检查结果。
+
+原 `locked_config.json` 和 2025 年校准结果保留。
 
 `predict_candidate(fitted, inputs, raw, batch_start)` 返回按 Inspection ID 对齐的 Fail 概率。
 `inputs` 是待预测的检查前信息，`raw` 必须是包含历史 Violations 的原始快照，不能用老师的测试输入替代。
-现有模型用于本地留出评估；正式预测前，需按固定方案用全部允许的历史重新训练。
+最终模型已通过新进程加载及 8 条检查前输入的预测一致性检查，概率差为 0。隐藏测试批次起始日使用 `2026-10-31`；`predictions.csv` 的完整生成和格式检查由后续整合流程完成。
 
 ## 课程提交
 
