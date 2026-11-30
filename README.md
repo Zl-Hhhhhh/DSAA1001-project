@@ -7,7 +7,7 @@
 
 ~~~text
 DSAA1001-project/
-├── config/                           # 数据范围、标签定义与 Assi1 时间划分
+├── config/                           # 数据范围、标签定义、时间划分与模型配置
 ├── data/
 │   ├── raw/                          # 原始 CSV.gz、下载记录、官方元数据；应提交
 │   ├── processed/                    # 清洗历史表、带标签表、校验清单；应提交
@@ -16,6 +16,7 @@ DSAA1001-project/
 ├── notebooks/
 │   ├── 00_data_preparation.ipynb      # 离线数据准备及核查
 │   ├── 01_assessment1_eda.ipynb       # Assi1 主提交：8 组图、质量分析、建模计划
+│   ├── 02_assessment2_model.ipynb     # 模型训练、实验比较与阈值选择
 │   └── examples/01_example_eda.ipynb  # 课程 EDA 示例
 ├── scripts/
 │   ├── download_data.py               # 联网下载，默认整个允许的历史范围
@@ -23,12 +24,17 @@ DSAA1001-project/
 │   ├── ass1_utils.py                  # Assi1 读取、统计与严格历史特征
 │   ├── run_assessment1.py              # 执行并保存 Assi1 Notebook 输出
 │   ├── ass2_audit_data.py              # 核查固定快照及全部历史记录
-│   └── ass2_features.py                # 生成基础、历史和预测特征
+│   ├── ass2_features.py                # 生成基础、历史和预测特征
+│   ├── ass2_experiments.py             # 基线及多种模型的时间验证实验
+│   ├── ass2_text_experiments.py        # 从原始快照复现文本开发实验
+│   ├── ass2_final.py                   # 历史文本、候选模型训练与概率预测
+│   └── ass2_train.py                   # 2025 阈值选择、重训与模型保存
 ├── tests/                            # 数据边界及泄漏防护测试
 ├── reports/                          # 质量报告、字段可用性、统计及 figures/
-├── outputs/                          # 后续 predictions.csv 等输出
+├── outputs/                          # 保存的模型、校准结果及后续预测输出
 ├── requirements.in                   # 直接依赖
 ├── requirements.txt                  # 经安装验证的精确依赖版本
+├── requirements-experiments.txt      # 模型实验依赖，包含 requirements.txt
 └── AI-USAGE.md                        # AI 使用记录
 ~~~
 
@@ -136,6 +142,8 @@ Notebook 会校验快照哈希，避免新数据与旧结论混用。
 
 ## Assessment 2
 
+### 数据与特征
+
 首次克隆仓库后，先运行 `.\.venv\Scripts\python.exe scripts/prepare_data.py`，重建清洗表和校验清单。
 Git 会统一部分文本文件的换行符，这一步让校验值与当前检出文件一致。
 
@@ -190,7 +198,7 @@ X_train, y_train = train.X.loc[keep], train.y.loc[keep]
 训练历史截至每条检查的前一天。验证和预测须传入 `history` 与 `batch_start`，整个批次共用起始日前的历史。
 例如，2025 年所有验证记录均使用 2025-01-01 之前的访问。
 无判断访问仅增加 `prior_visits`；失败比例和最近结果按有判断的访问计算。
-`X` 仅包含上表特征，编码、填补和缩放由 B 在训练折内拟合。
+`X` 仅包含上表特征，编码、填补和缩放由模型训练流程在训练折内拟合。
 
 正式预测使用专用入口，`test_inputs` 为老师提供的输入表：
 
@@ -209,6 +217,40 @@ prediction = build_prediction_features(
 现有 [EDA Notebook](notebooks/01_assessment1_eda.ipynb) 的第 13 节说明每组特征的依据与预测前可用条件，
 并检查移除标签后的特征一致性、历史边界和 ID 对齐。老师真实测试文件发布后，仍需核对其实际字段。
 
+### 模型训练与实验
+
+模型部分见 [02_assessment2_model.ipynb](notebooks/02_assessment2_model.ipynb)，包含基线、逻辑回归参数网格、历史文本实验、模型比较、阈值选择及误差分析。
+默认 Run All 读取已保存的结果；`RUN_DEVELOPMENT` 和 `RUN_CALIBRATION` 均为 False，不重复训练。
+
+首次运行模型部分前，在所选 Python 环境中安装依赖：
+
+~~~powershell
+python -m pip install -r requirements-experiments.txt
+~~~
+
+如需复现，从仓库根目录按需执行：
+
+~~~powershell
+python scripts/ass2_text_experiments.py
+python scripts/ass2_train.py
+~~~
+
+- `ass2_text_experiments.py`：从保存的原始快照重建文本开发实验，记录参数、逐折耗时、训练与验证 AUC 及预测概率；结果另存到 `reports/assessment2/development/reproduced_text/`。
+- `ass2_train.py`：用截至 2024 年的数据训练，在 2025 年选择阈值，再用截至 2025 年的数据重训。模型参数、TF-IDF 设置和融合权重读取自 [assessment2.json](config/assessment2.json)。
+
+已完成的实验表和图保存在 `reports/assessment2/development/`，基础实验逐折结果在 `reports/assessment2_experiments/fold_metrics.csv`。
+
+### 保存模型与预测接口
+
+当前模型为逻辑回归与 CatBoost 的等权概率融合，使用结构化历史信息、商户名称及最近三个更早检查日期的违规描述。
+2025 年选出的阈值为 **0.30**，已完成截至 2025 年的重训；2026 年正式测试尚未执行。
+
+模型及校准记录保存在 `outputs/assessment2/`：`candidate.joblib` 为训练好的模型，`locked_config.json` 为锁定配置，CSV 文件保存验证概率、阈值搜索和训练记录。
+
+`predict_candidate(fitted, inputs, raw, batch_start)` 返回按 Inspection ID 对齐的 Fail 概率。
+`inputs` 是待预测的检查前信息，`raw` 必须是包含历史 Violations 的原始快照，不能用老师的测试输入替代。
+现有模型用于本地留出评估；正式预测前，需按固定方案用全部允许的历史重新训练。
+
 ## 课程提交
 
 | 阶段 | 截止时间 | 提交 |
@@ -217,3 +259,4 @@ prediction = build_prediction_features(
 | Assessment 2 | 2026-12-04 23:59 | 最终 Notebook、predictions.csv、现场展示或视频 |
 
 Assessment 1 的 EDA、数据质量分析和建模计划已完成，后续按该计划开展 Assessment 2。
+
