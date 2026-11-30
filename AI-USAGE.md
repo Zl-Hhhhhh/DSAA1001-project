@@ -44,3 +44,8 @@
 
 - 完善模型 Notebook 的实验表和方法说明，补充配置、复现入口及文本时间边界测试。
 - 完成 2025 年阈值选择和截至 2025 年的重训，保存模型、预测概率和最终配置。
+
+## 2026-11-30 - Antigravity
+
+- 将隐藏测试输入包从 `hidden_test/` 按字节归档至 `data/test/`，在 `data/test/README.md` 与 `README.md` 中补充来源、快照日期、行数、缺失率及 SHA-256 校验值。
+- 将最终锁定模型所需的 `catboost==1.2.10`（及依赖 `graphviz==0.21`、`plotly==7.2.0`）合入 `requirements.in` / `requirements.txt`，并更新 `requirements-experiments.txt` 与安装说明。

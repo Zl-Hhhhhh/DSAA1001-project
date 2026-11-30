@@ -1,5 +1,5 @@
 # Install once into the project environment; experiments themselves run offline.
+# catboost is included in requirements.txt for the locked final model pipeline.
 -r requirements.txt
 xgboost==3.4.1
 lightgbm==4.7.0
-catboost==1.2.10

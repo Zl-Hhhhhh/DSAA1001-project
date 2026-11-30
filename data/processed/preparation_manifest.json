@@ -2,8 +2,8 @@
   "version": 1,
   "inputs": {
     "data/raw/food_inspections.csv.gz": "ada2d52b0ac2a782a1964160131e0d3d0d429f2bdc4c9dcd4fb7064660c3b46b",
-    "data/raw/download_metadata.json": "1358e56a16129c2ffe9f9b42e0d2a486ff9fe97aaddcf0a44e0499e8340cf1c7",
-    "data/raw/source_metadata.json": "d3c9f90fb63d733b8fc7d3edcc1e5d551efc1fc8e46e843c9e9e8a46ffed8d04",
+    "data/raw/download_metadata.json": "7058b1dbc6aa210f3d1c4f5bd00f369474acd0b83b3b30f0e8ed8342a80e2ea4",
+    "data/raw/source_metadata.json": "b4127b1f3b85cc5686002c37a18954bbbd3085f1c4bce9130b03ee4eacceec1d",
     "config/data.json": "bfebffb981def2f875f25dfb00656d8ce2789ab6fefe5aab725cb3be4a3c96a1",
     "scripts/prepare_data.py": "66fb176152b1ba204c92f2620385f3e99234fea7dbc0834909e34c56f5157f02"
   },

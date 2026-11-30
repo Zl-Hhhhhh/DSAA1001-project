@@ -32,9 +32,9 @@ DSAA1001-project/
 ├── tests/                            # 数据边界及泄漏防护测试
 ├── reports/                          # 质量报告、字段可用性、统计及 figures/
 ├── outputs/                          # 保存的模型、校准结果及后续预测输出
-├── requirements.in                   # 直接依赖
-├── requirements.txt                  # 经安装验证的精确依赖版本
-├── requirements-experiments.txt      # 模型实验依赖，包含 requirements.txt
+├── requirements.in                   # 核心直接依赖（含最终模型所需 catboost）
+├── requirements.txt                  # 经安装验证的精确核心依赖版本（含 catboost）
+├── requirements-experiments.txt      # 额外对比实验依赖（在 requirements.txt 基础上增加 xgboost/lightgbm）
 └── AI-USAGE.md                        # AI 使用记录
 ~~~
 
@@ -110,6 +110,13 @@ python scripts/download_data.py --overwrite
 | Location | 689 | 0.35% |
 
 <!-- DATA-SNAPSHOT:END -->
+
+### 隐藏测试输入快照
+
+- 数据来源：DSAA 1001 教学团队发布的隐藏测试包（基于 City of Chicago Food Inspections 门户 **2026-11-29** 快照，已移除 `Results` 与 `Violations`）。
+- 归档位置与日期：[data/test/](data/test/README.md)（2026-11-30 归档，含 `test_input.csv`、`predictions_template.csv`、`check_predictions.py` 与原始说明 `HIDDEN_TEST_README.md`）。
+- 覆盖窗口：规定窗口 `2026-10-31` 至 `2026-11-27`，实际记录日期 **2026-11-02 至 2026-11-27**（18 个检查日）。
+- 记录与字段：**654** 条唯一 `Inspection ID`、15 个检查前字段；仅 `Facility Type`、`Latitude`、`Longitude`、`Location` 各缺失 1 条（0.15%），其余无缺失。
 
 ## 数据使用约定
 
@@ -222,10 +229,12 @@ prediction = build_prediction_features(
 模型部分见 [02_assessment2_model.ipynb](notebooks/02_assessment2_model.ipynb)，包含基线、逻辑回归参数网格、历史文本实验、模型比较、阈值选择及误差分析。
 默认 Run All 读取已保存的结果；`RUN_DEVELOPMENT` 和 `RUN_CALIBRATION` 均为 False，不重复训练。
 
-首次运行模型部分前，在所选 Python 环境中安装依赖：
+首次运行模型部分前，在所选 Python 环境中安装依赖（`requirements.txt` 已覆盖最终锁定模型与预测所需全部依赖，包括 `catboost`；仅需复现多模型树对比实验时再安装 `requirements-experiments.txt`）：
 
 ~~~powershell
-python -m pip install -r requirements-experiments.txt
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+# 可选：若需重跑 XGBoost / LightGBM 对比实验
+.\.venv\Scripts\python.exe -m pip install -r requirements-experiments.txt
 ~~~
 
 如需复现，从仓库根目录按需执行：
