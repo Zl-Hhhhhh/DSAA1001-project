@@ -17,6 +17,7 @@ DSAA1001-project/
 │   ├── 00_data_preparation.ipynb      # 离线数据准备及核查
 │   ├── 01_assessment1_eda.ipynb       # Assi1 主提交：8 组图、质量分析、建模计划
 │   ├── 02_assessment2_model.ipynb     # 模型训练、实验比较与阈值选择
+│   ├── 02_assessment2_final.ipynb     # Assi2 主提交：最终 Notebook，生成 predictions.csv
 │   └── examples/01_example_eda.ipynb  # 课程 EDA 示例
 ├── scripts/
 │   ├── download_data.py               # 联网下载，默认整个允许的历史范围
@@ -28,7 +29,10 @@ DSAA1001-project/
 │   ├── ass2_experiments.py             # 基线及多种模型的时间验证实验
 │   ├── ass2_text_experiments.py        # 从原始快照复现文本开发实验
 │   ├── ass2_final.py                   # 历史文本、候选模型训练与概率预测
-│   └── ass2_train.py                   # 2025 阈值选择、重训与模型保存
+│   ├── ass2_train.py                   # 2025 阈值选择、重训与模型保存
+│   ├── ass2_lr_stability.py            # LR 与融合模型的阈值稳定性比较
+│   ├── ass2_evaluate.py                # 2026 本地测试、误差分析与评估图表
+│   └── ass2_predict.py                 # 全量重训、生成并校验 predictions.csv
 ├── tests/                            # 数据边界及泄漏防护测试
 ├── reports/                          # 质量报告、字段可用性、统计及 figures/
 ├── outputs/                          # 保存的模型、校准结果及后续预测输出
@@ -265,6 +269,32 @@ LR 已完成截至 2025 年的重训及 **2016-01-04 至 2026-10-09** 的最终�
 原融合模型仍保存在 `outputs/assessment2/blend/final_model.joblib` 与 `final_model.cbm`，需两份文件配套使用；其原配置、实验表和结果均保留。阈值稳定性分析见 `reports/assessment2/lr_stability/`。
 
 两种模型均使用 `predict_candidate(fitted, inputs, raw, batch_start)`，返回按 Inspection ID 对齐的 Fail 概率。`inputs` 是待预测的检查前信息；`raw` 必须是包含历史 Violations 的原始快照，不能用老师的测试输入替代。隐藏测试批次起始日为 `2026-10-31`，预测 CSV 导出由后续整合完成。
+
+### 最终提交：本地测试、误差分析与 predictions.csv
+
+最终 Notebook 为 [02_assessment2_final.ipynb](notebooks/02_assessment2_final.ipynb)（英文）。在项目环境中 Run All 约 4-8 分钟，离线完成：
+
+1. 校验原始快照的 SHA-256 与日期范围；
+2. 展示 A 已保存的 EDA 图表与数据质量表、B 已保存的实验与阈值稳定性结果（不重算）；
+3. 按锁定配置（单独逻辑回归，阈值 0.30）用 2016-2025 年数据重训，对 2026 年 1-9 月做本地测试并完成误差分析；
+4. 用全部已保存历史（至 2026-10-09）重训，生成 `outputs/predictions.csv`，自动运行官方检查脚本，并与 B 保存的最终模型逐条核对。
+
+也可以在仓库根目录用两条命令完成同样的工作（Windows 用 `.venv\Scripts\python.exe`，macOS/Linux 用 `.venv/bin/python`）：
+
+~~~bash
+python scripts/ass2_evaluate.py
+python scripts/ass2_predict.py --compare-saved
+~~~
+
+第二条命令结束时会自动执行 `data/test/check_predictions.py`；也可以手动检查：
+
+~~~bash
+python data/test/check_predictions.py outputs/predictions.csv data/test/test_input.csv
+~~~
+
+- 两个脚本都从保存的原始快照按锁定配置和固定种子 1001 重新训练，不依赖已保存的模型文件；`--compare-saved` 另用 `outputs/assessment2/lr/final_model.joblib` 为隐藏测试打分，核对两者是否一致。
+- 本地测试结果写入 `reports/assessment2/`：指标、各类别报告、基线对比、分组误差、复检诊断、风险十分位、阈值检查及混淆矩阵图。
+- 最终重训记录、隐藏测试概率和模型核对结果写入 `outputs/assessment2/hidden_test/`；加 `--save-model` 才会另存模型文件。
 
 ## 课程提交
 

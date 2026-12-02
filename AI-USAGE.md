@@ -49,3 +49,21 @@
 
 - 将隐藏测试输入包从 `hidden_test/` 按字节归档至 `data/test/`，在 `data/test/README.md` 与 `README.md` 中补充来源、快照日期、行数、缺失率及 SHA-256 校验值。
 - 将最终锁定模型所需的 `catboost==1.2.10`（及依赖 `graphviz==0.21`、`plotly==7.2.0`）合入 `requirements.in` / `requirements.txt`，并更新 `requirements-experiments.txt` 与安装说明。
+
+## 2026-12-01 - DeepSeek
+
+- 编写成员 C 的评估脚本与预测脚本初稿,以及最终 Notebook 的初版结构(后被 12-02 审查重写)。
+- 协助定位 CatBoost 模型跨系统加载崩溃(段错误)问题,确认"按锁定配置重新训练"的跨平台方案。
+- 指导本地环境搭建与脚本运行。
+
+## 2026-12-01 - Claude Code (Anthropic)
+
+- 审查成员 C 的 `scripts/ass2_evaluate.py`、`scripts/ass2_predict.py` 与 `notebooks/02_assessment2_final.ipynb`，对照课程要求列出问题。
+- 重写评估脚本：修复 Notebook 中混淆矩阵不显示的问题，增加基线对比、按店铺的 bootstrap 置信区间、样本量不少于 30 的分组误差、复检诊断、风险十分位和阈值检查。
+- 重写预测脚本：加入提交格式断言并自动运行官方检查脚本，模型文件改为可选保存，统一使用 UTF-8 与固定换行，便于 Windows 和 macOS 运行。
+- 按 Assessment 2 要求重写最终 Notebook（英文）：引用 A、B 已保存的结果，补充误差分析、结论与局限及给卫生主管的一页简报；在全新克隆中 Run All 验证，生成的 `predictions.csv` 与原文件逐字节一致。
+
+## 2026-12-02 - Claude Code (Anthropic)
+
+- 将成员 C 的评估脚本、预测脚本和最终 Notebook 合并到远程最新版本。B 已将最终模型改为单独逻辑回归，因此按新模型调整：本地测试的训练截止日改为读取 `config/assessment1.json`，改为检查阈值是否已锁定，隐藏测试的附属输出移到 `outputs/assessment2/hidden_test/`，并增加与 B 保存的最终模型的逐条核对。
+- 用逻辑回归重新运行 2026 年 1-9 月本地测试、误差分析与隐藏测试预测，重新生成 `predictions.csv`，更新 Notebook 中的全部数字与说明；在全新克隆中 Run All 验证。

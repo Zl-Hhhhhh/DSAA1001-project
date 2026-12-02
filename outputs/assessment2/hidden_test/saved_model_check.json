@@ -1,0 +1,8 @@
+{
+  "saved_model": "outputs/assessment2/lr/final_model.joblib",
+  "status": "compared",
+  "rows": 654,
+  "max_abs_probability_difference": 0.018609051964019574,
+  "mean_abs_probability_difference": 0.0013996987963510747,
+  "label_disagreements": 1
+}
